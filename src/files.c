@@ -114,16 +114,25 @@ void open_infile(const char *name)
 void add_include(const char *name)
 {
   struct includedir *i;
-  char *tmp = malloc(strlen(name) + 1);
+  /* Allocate space for: name + potential '/' + null terminator */
+  char *tmp = malloc(strlen(name) + 2); 
 
-  i = malloc(sizeof(struct includedir));
-  if (!i)
+  if (!tmp) /* Good practice to check malloc success for tmp too */
   {
     fprintf(stderr, "Error: insufficient memory\n");
     exit(1);
   }
+
+  i = malloc(sizeof(struct includedir));
+  if (!i)
+  {
+    free(tmp); /* Clean up tmp if i fails */
+    fprintf(stderr, "Error: insufficient memory\n");
+    exit(1);
+  }
+   
   strcpy(tmp, name);
-  if (name[strlen(name) - 1] != '/')
+  if (name[0] != '\0' && name[strlen(name) - 1] != '/')
     strcat(tmp, "/");
 
   i->name = stringstore_add(tmp, strlen(tmp));

@@ -33,10 +33,15 @@ if(APPLE)
     )
     
 elseif(UNIX)
-    find_package(Intl REQUIRED) # Try to find libintl automatically on Linux
+    find_package(Intl) # Try to find libintl automatically on Linux
     if(Intl_FOUND)
         message(STATUS "Found libintl: ${Intl_LIBRARIES}")
-        set(LIBINTL_LIBRARY ${Intl_LIBRARIES})
+        # If Intl_LIBRARIES is empty, it's built-in; we use "c" to satisfy the check
+        if("${Intl_LIBRARIES}" STREQUAL "")
+            set(LIBINTL_LIBRARY "c")
+        else()
+            set(LIBINTL_LIBRARY ${Intl_LIBRARIES})
+        endif()
     else()
         find_library(LIBINTL_LIBRARY 
             NAMES intl
@@ -45,7 +50,7 @@ elseif(UNIX)
     endif()
 endif()
 
-# Check if the library was found
+# Check if the library was found (or satisfied by libc)
 if(NOT LIBINTL_LIBRARY)
     message(FATAL_ERROR "The libintl library was not found!")
 else()
@@ -171,6 +176,9 @@ foreach(ASM_FILE ${ASM_FILES})
 
     # Add custom target for the test
     add_custom_target(${BASE_NAME}_test ALL DEPENDS ${BIN_FILE} ${ACTUAL_ERR_FILE})
+
+    # Add dependency on the z80asm target to ensure it is built before the test runs
+    add_dependencies(${BASE_NAME}_test z80asm)
 
     # Add test to CTest
     add_test(
